@@ -76,6 +76,14 @@ io.on("connection", (socket) => {
 
     socket.to(room).emit("stroke:remove", strokeId);
   });
+
+  socket.on("strokes:clear", (room) => {
+    if (!room) return;
+
+    rooms.set(room, []);
+    socket.to(room).emit("strokes:clear");
+  });
+
   socket.on("disconnecting", () => {
     for (const room of socket.rooms) {
       if (room === socket.id) continue;
