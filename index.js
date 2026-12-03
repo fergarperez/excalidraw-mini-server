@@ -7,7 +7,7 @@ const app = express();
 const server = createServer(app);
 
 const corsOptions = {
-  origin: "http://localhost:5173",
+  origin: process.env.FRONTEND_URL || "http://localhost:5173",
   methods: ["GET", "POST"],
 };
 
@@ -38,6 +38,20 @@ io.on("connection", (socket) => {
 
     const currentStrokes = rooms.get(room) || [];
     socket.emit("room:init", currentStrokes);
+  });
+
+  socket.on("leave", (room) => {
+    if (!room) return;
+    socket.leave(room);
+    console.log(`User ${socket.id} left room: ${room}`);
+
+    const clientsInRoom = io.sockets.adapter.rooms.get(room);
+    if (!clientsInRoom || clientsInRoom.size === 0) {
+      rooms.delete(room);
+      console.log(`Room ${room} empty -> state cleaned from memory`);
+    } else {
+      socket.to(room).emit("user:left", { userId: socket.id });
+    }
   });
 
   socket.on("stroke:add", (newStroke, room) => {
